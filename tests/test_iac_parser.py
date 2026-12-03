@@ -2,13 +2,9 @@
 test_iac_parser.py — Unit tests for engine/iac_parser.py
 """
 
-import sys
 from pathlib import Path
 
-# Add project root to path so engine/ is importable
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from engine.iac_parser import parse_file, parse_dockerfile, parse_terraform
+from secure_commit.engine.iac_parser import parse_file, parse_dockerfile, parse_terraform
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

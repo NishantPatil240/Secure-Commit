@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,24 +7,52 @@ name = "secure-commit"
 version = "1.1.0"
 description = "Zero-Trust, Metadata-Only IaC and Secret scanning engine."
 readme = "README.md"
-requires-python = ">=3.8"
-license = {text = "MIT"}
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
-    {name = "Developer", email = "developer@example.com"}
+    {name = "Secure-Commit Contributors", email = "security@example.com"},
+]
+keywords = ["security", "pre-commit", "secrets", "iac", "terraform", "docker", "devsecops"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+    "Topic :: Software Development :: Quality Assurance",
+    "Operating System :: OS Independent",
 ]
 dependencies = [
-    "gitpython",
-    "pyyaml"
+    "gitpython>=3.1,<4",
+    "pyyaml>=6.0,<7",
 ]
 
-[project.scripts]
-# This line creates the global command 'secure-commit' 
-# and points it to the main() function in cli.py
-secure-commit = "cli:main"
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "build>=1.0",
+]
 
-[tool.setuptools]
-py-modules = ["cli", "install"]
+[project.urls]
+Homepage = "https://github.com/NishantPatil240/Secure-Commit"
+Repository = "https://github.com/NishantPatil240/Secure-Commit"
+Issues = "https://github.com/NishantPatil240/Secure-Commit/issues"
+
+[project.scripts]
+secure-commit = "secure_commit.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["engine*"]
-exclude = ["tests*", "docs*"]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"secure_commit.engine" = ["policy.yaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

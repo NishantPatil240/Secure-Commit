@@ -11,6 +11,7 @@ Public interface:
 
 import re
 import ipaddress
+from importlib import resources
 from pathlib import Path
 
 import yaml
@@ -29,7 +30,7 @@ def load_policies(policy_path=None):
 
     Args:
         policy_path (Path | str | None): Path to policy.yaml.
-            Defaults to config/policy.yaml relative to project root.
+            Defaults to the bundled policy.yaml inside secure_commit.engine.
 
     Returns:
         dict: Full parsed YAML content including settings, docker_policies,
@@ -40,15 +41,22 @@ def load_policies(policy_path=None):
         yaml.YAMLError:    If the YAML is malformed.
     """
     if policy_path is None:
-        # Resolve relative to this file's location: engine/ -> project root -> config/
-        policy_path = Path(__file__).parent.parent / "config" / "policy.yaml"
+        # Use importlib.resources so bundled package data loads reliably even in wheels/pipx
+        resource = resources.files("secure_commit.engine").joinpath("policy.yaml")
+        with resources.as_file(resource) as bundled_path:
+            if not bundled_path.exists():
+                raise FileNotFoundError(
+                    f"Bundled policy file not found: {bundled_path}"
+                )
+            with open(bundled_path, "r", encoding="utf-8") as fh:
+                return yaml.safe_load(fh)
 
     policy_path = Path(policy_path)
 
     if not policy_path.exists():
         raise FileNotFoundError(
             f"Policy file not found: {policy_path}\n"
-            "Ensure config/policy.yaml exists in the project root."
+            "Ensure policy.yaml exists at the specified path."
         )
 
     with open(policy_path, "r", encoding="utf-8") as fh:

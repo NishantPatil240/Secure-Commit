@@ -11,10 +11,10 @@ import os
 import fnmatch
 from pathlib import Path
 
-from engine.iac_parser import parse_file
-from engine.policy_engine import run_policy_engine
-from engine.utils import should_skip_file
-from engine.secret_scanner import scan_text
+from secure_commit.engine.iac_parser import parse_file
+from secure_commit.engine.policy_engine import run_policy_engine
+from secure_commit.engine.utils import should_skip_file
+from secure_commit.engine.secret_scanner import scan_text
 
 # Directories to always ignore
 DEFAULT_IGNORE_DIRS = {

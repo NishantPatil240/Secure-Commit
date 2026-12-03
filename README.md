@@ -5,28 +5,57 @@
 1. **Secret Detection** — Regex/DFA-based and Shannon entropy scanning of staged files and Git history for leaked credentials.
 2. **IaC Policy Enforcement** — YAML-driven policy engine that parses Terraform (`.tf`) and Dockerfiles against CIS/OWASP/AWS Well-Architected rules.
 
+## Prerequisites
+
+- **Python 3.9+**
+- **Git CLI (`git`)** installed and available on your system `PATH` (required by GitPython and pre-commit hooks).
+
 ## Installation
 
-Run the one-time setup script from inside your Git repository:
+### Global CLI Install (Recommended — No `git clone` Required)
+
+Install directly from GitHub on Linux, macOS, or Windows:
 
 ```bash
-python install.py
+# Recommended on modern Linux (Ubuntu 23.04+, Debian 12+) and macOS:
+pipx install git+https://github.com/NishantPatil240/Secure-Commit.git
+
+# Or with pip (inside a virtual environment or user environment):
+pip install --user git+https://github.com/NishantPatil240/Secure-Commit.git
 ```
 
-This will create a `.venv`, install dependencies, and automatically wire the hook to your `.git/hooks/pre-commit`.
+Once installed, `secure-commit` is available globally in any directory.
 
-To uninstall the hook:
+### Wire the Pre-Commit Hook in Any Repository
+
+Navigate to any Git repository and run:
 
 ```bash
-python install.py --uninstall
+secure-commit install
 ```
+
+To remove the hook from a repository:
+
+```bash
+secure-commit uninstall
+```
+
+### Usage
+
+```bash
+secure-commit scan .              # Scan current directory
+secure-commit history --depth 50  # Scan last 50 commits for ghost secrets
+secure-commit --version           # Show installed version
+```
+
+*(Legacy clone workflow: if you cloned the repository manually, `python install.py` also works.)*
 
 ## Features
 
-- **Zero Network Calls:** Completely offline. No Trivy/Snyk DB downloads.
+- **Zero Network Calls:** Completely offline during scanning. No external DB downloads.
 - **Git History Scan:** Detects "ghost secrets" hidden in your last 50 commits.
-- **YAML Policy Engine:** All rules are defined in `config/policy.yaml`. No code changes needed to add new rules.
-- **Cross-Platform:** Works on Windows (Git Bash/CMD), Linux, and macOS.
+- **YAML Policy Engine:** Built-in rules live in `src/secure_commit/engine/policy.yaml`. No code changes needed to add new rules.
+- **Cross-Platform:** Works on Linux, macOS, and Windows (Git Bash/CMD/PowerShell).
 
 ## Adding Rule Exceptions
 

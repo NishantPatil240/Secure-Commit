@@ -2,19 +2,16 @@
 test_policy_engine.py — Unit tests for engine/policy_engine.py
 """
 
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from engine.iac_parser    import parse_file
-from engine.policy_engine import load_policies, run_policy_engine
+from secure_commit.engine.iac_parser    import parse_file
+from secure_commit.engine.policy_engine import load_policies, run_policy_engine
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def _get_policies():
-    return load_policies(Path(__file__).parent.parent / "config" / "policy.yaml")
+    return load_policies(Path(__file__).parent.parent / "src" / "secure_commit" / "engine" / "policy.yaml")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

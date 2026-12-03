@@ -5,6 +5,7 @@ pyproject.toml
 engine/__init__.py
 engine/directory_scanner.py
 engine/iac_parser.py
+engine/policy.yaml
 engine/policy_engine.py
 engine/reporter.py
 engine/secret_scanner.py

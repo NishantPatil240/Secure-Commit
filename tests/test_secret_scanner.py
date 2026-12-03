@@ -2,18 +2,15 @@
 test_secret_scanner.py — Unit tests for engine/secret_scanner.py
 """
 
-import sys
 import math
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from engine.secret_scanner import scan_text, _shannon_entropy, _mask_secret, _should_skip
-from engine.utils          import should_skip_file
-from engine.policy_engine  import load_policies
+from secure_commit.engine.secret_scanner import scan_text, _shannon_entropy, _mask_secret, _should_skip
+from secure_commit.engine.utils          import should_skip_file
+from secure_commit.engine.policy_engine  import load_policies
 
 FIXTURES    = Path(__file__).parent / "fixtures"
-POLICY_PATH = Path(__file__).parent.parent / "config" / "policy.yaml"
+POLICY_PATH = Path(__file__).parent.parent / "src" / "secure_commit" / "engine" / "policy.yaml"
 
 
 def _get_patterns():

@@ -58,7 +58,7 @@ def parse_file(filepath):
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
             text = fh.read()
-        from engine.utils import parse_suppressions
+        from secure_commit.engine.utils import parse_suppressions
         skip_all, suppressed_rules = parse_suppressions(text)
 
         if _is_dockerfile(path):

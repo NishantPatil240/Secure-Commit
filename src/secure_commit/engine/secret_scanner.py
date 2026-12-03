@@ -19,7 +19,7 @@ import re
 import math
 from pathlib import Path
 
-from engine.utils import should_skip_file
+from secure_commit.engine.utils import should_skip_file
 
 # Backward compatibility alias
 _should_skip = should_skip_file
@@ -116,16 +116,20 @@ def scan_commit_history(repo, policy_patterns, depth=50):
     seen        = set()   # De-duplicate identical findings across commits
 
     try:
+        if not repo.head.is_valid():
+            return findings
         commits = list(repo.iter_commits(max_count=depth))
     except Exception as exc:
         print(f"  [WARN] History scan error: {exc}")
         return findings
 
     for commit in commits:
-        parent = commit.parents[0] if commit.parents else None
-
         try:
-            diffs = commit.diff(parent)
+            if commit.parents:
+                diffs = commit.parents[0].diff(commit, create_patch=True)
+            else:
+                from git import NULL_TREE
+                diffs = commit.diff(NULL_TREE, create_patch=True)
         except Exception:
             continue
 
