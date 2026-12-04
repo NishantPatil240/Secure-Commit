@@ -30,7 +30,7 @@ except ImportError:
     git = None
 
 
-def _output_findings(findings: list[dict], fmt: str) -> int:
+def _output_findings(findings: list[dict], fmt: str, context: str = "scan") -> int:
     """Format and print findings, returning 1 if blocking violations exist."""
     if fmt == "json":
         print(reporter.format_json(findings))
@@ -46,7 +46,7 @@ def _output_findings(findings: list[dict], fmt: str) -> int:
         warnings = [
             f for f in findings if f.get("severity", "").upper() in ("MEDIUM", "LOW")
         ]
-        reporter.print_summary(blocking, warnings)
+        reporter.print_summary(blocking, warnings, context=context)
         return 1 if blocking else 0
 
     return (
@@ -90,7 +90,7 @@ def run_scan(args) -> int:
             verbose=getattr(args, "verbose", False),
         )
 
-    return _output_findings(findings, args.format)
+    return _output_findings(findings, args.format, context="scan")
 
 
 def run_history(args) -> int:
@@ -125,7 +125,7 @@ def run_history(args) -> int:
         reporter.print_history_scan_header(args.depth)
 
     findings = scan_commit_history(repo, secret_patterns, depth=args.depth)
-    return _output_findings(findings, args.format)
+    return _output_findings(findings, args.format, context="history")
 
 
 def main():

@@ -190,3 +190,20 @@ def test_scan_empty_directory_reports_no_scannable_files(tmp_path, capsys):
     assert run_scan(argparse.Namespace(paths=[str(tmp_path)], format="ansi", verbose=False)) == 0
     out = capsys.readouterr().out
     assert "No scannable files found" in out
+
+
+def test_scan_ansi_summary_uses_scan_messages_not_git_commit(tmp_path, capsys):
+    """Manual scan must show scan-specific summary, not 'Commit approved' / 'COMMIT BLOCKED'."""
+    clean_file = tmp_path / "clean.py"
+    clean_file.write_text("x = 1\n", encoding="utf-8")
+    assert run_scan(argparse.Namespace(paths=[str(clean_file)], format="ansi", verbose=False)) == 0
+    pass_out = capsys.readouterr().out
+    assert "Scan complete. No blocking security issues detected." in pass_out
+    assert "Commit approved" not in pass_out
+
+    bad_file = tmp_path / "bad.py"
+    bad_file.write_text('AWS_KEY = "AKIAIOSFODNN7EXAMPLE"\n', encoding="utf-8")
+    assert run_scan(argparse.Namespace(paths=[str(bad_file)], format="ansi", verbose=False)) == 1
+    fail_out = capsys.readouterr().out
+    assert "SCAN FAILED" in fail_out
+    assert "COMMIT BLOCKED" not in fail_out

@@ -171,29 +171,57 @@ def print_finding(finding):
     print()
 
 
-def print_summary(blocking_findings, warning_findings):
+_SUMMARY_TEXT = {
+    "hook": {
+        "fail_title": "COMMIT BLOCKED",
+        "fail_hints": (
+            "Run: git diff --cached   to review your staged changes",
+            "Fix all CRITICAL/HIGH issues, then run git commit again.",
+        ),
+        "pass_hint": "Commit approved. Proceeding to Git...",
+    },
+    "scan": {
+        "fail_title": "SCAN FAILED",
+        "fail_hints": (
+            "Fix all CRITICAL/HIGH issues and re-run 'secure-commit scan'.",
+        ),
+        "pass_hint": "Scan complete. No blocking security issues detected.",
+    },
+    "history": {
+        "fail_title": "HISTORY SCAN FAILED",
+        "fail_hints": (
+            "Rotate exposed credentials immediately and purge affected commits from Git history.",
+        ),
+        "pass_hint": "History scan complete. No leaked credentials detected.",
+    },
+}
+
+
+def print_summary(blocking_findings, warning_findings, context="hook"):
     """
     Print the final pass/fail summary block.
 
     Args:
         blocking_findings (list[dict]): CRITICAL + HIGH findings.
         warning_findings  (list[dict]): MEDIUM + LOW findings.
+        context           (str)       : "hook", "scan", or "history".
     """
+    messages = _SUMMARY_TEXT.get(context, _SUMMARY_TEXT["hook"])
     print(f"  {GREY}{LINE_SINGLE}{RESET}")
 
     if blocking_findings:
         b_count = len(blocking_findings)
         w_count = len(warning_findings)
 
-        print(f"  {RED}{BOLD}RESULT:  ✗  COMMIT BLOCKED{RESET}  — "
+        print(f"  {RED}{BOLD}RESULT:  ✗  {messages['fail_title']}{RESET}  — "
               f"{RED}{b_count} blocking violation(s) found{RESET}")
 
         if w_count:
             print(f"           {YELLOW}⚠  {w_count} warning(s) — review recommended{RESET}")
 
         print()
-        print(f"  {DIM}Run: git diff --cached   to review your staged changes{RESET}")
-        print(f"  {DIM}Fix all CRITICAL/HIGH issues, then run git commit again.{RESET}")
+        for hint in messages["fail_hints"]:
+            print(f"  {DIM}{hint}{RESET}")
 
     else:
         w_count = len(warning_findings)
@@ -204,7 +232,7 @@ def print_summary(blocking_findings, warning_findings):
             print(f"           {YELLOW}⚠  {w_count} warning(s) — review recommended{RESET}")
 
         print()
-        print(f"  {DIM}Commit approved. Proceeding to Git...{RESET}")
+        print(f"  {DIM}{messages['pass_hint']}{RESET}")
 
     print(f"  {GREY}{LINE_SINGLE}{RESET}")
     print()
