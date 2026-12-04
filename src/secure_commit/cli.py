@@ -113,7 +113,19 @@ def run_history(args) -> int:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Secure-Commit Governance Engine")
+    parser = argparse.ArgumentParser(
+        description="Secure-Commit Governance Engine",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  secure-commit scan .                     Scan current folder (terminal output)\n"
+            "  secure-commit scan . --format json       Scan and output JSON\n"
+            "  secure-commit scan . --format sarif      Scan and output SARIF\n"
+            "  secure-commit history --depth 20         Scan last 20 commits for ghost secrets\n"
+            "  secure-commit install                    Enable automatic pre-commit blocking in this repo\n"
+            "  secure-commit uninstall                  Remove pre-commit hook from this repo\n"
+        ),
+    )
     parser.add_argument(
         "--version",
         action="version",

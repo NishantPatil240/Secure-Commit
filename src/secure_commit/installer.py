@@ -120,7 +120,8 @@ def install_hook(git_root: Path) -> bool:
             shutil.copy2(hook_dest, backup_dest)
             warn(f"Existing custom hook backed up to: {backup_dest}")
 
-    py_exe = Path(sys.executable).resolve()
+    # Keep venv/pipx symlink path intact (do NOT call .resolve(), which dereferences to system python)
+    py_exe = Path(os.path.abspath(sys.executable))
 
     if IS_WINDOWS:
         # Python hook script for Git Bash + .cmd shim for CMD/PowerShell
