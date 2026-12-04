@@ -5,7 +5,7 @@ cli.py — Secure-Commit Command Line Interface
 Entry point for the Secure-Commit scanner.
 
 Usage:
-    secure-commit scan [paths...] [--format ansi|json|sarif]
+    secure-commit scan [paths...] [--format ansi|json|sarif] [--verbose]
     secure-commit history [path] [--depth N] [--format ansi|json|sarif]
     secure-commit install [path]
     secure-commit uninstall [path]

@@ -43,9 +43,12 @@ secure-commit uninstall
 ### Usage
 
 ```bash
-secure-commit scan .              # Scan current directory
-secure-commit history --depth 50  # Scan last 50 commits for ghost secrets
-secure-commit --version           # Show installed version
+secure-commit scan .                     # Scan current directory
+secure-commit scan file1.yml file2.tf    # Scan multiple specific files
+secure-commit scan . --verbose           # List all scanned files in large repos
+secure-commit scan . --format json       # Output findings in JSON format
+secure-commit history --depth 50         # Scan last 50 commits for ghost secrets
+secure-commit --version                  # Show installed version
 ```
 
 *(Legacy clone workflow: if you cloned the repository manually, `python install.py` also works.)*
