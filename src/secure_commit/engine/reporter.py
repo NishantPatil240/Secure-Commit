@@ -85,17 +85,32 @@ def print_banner():
     print()
 
 
-def print_scanning_info(staged_files):
+def print_scanning_info(files, context="staged", verbose=False, max_display=25):
     """
-    Print which files are being scanned.
+    Print the list of files scanned or staged for scanning.
 
     Args:
-        staged_files (list[str]): List of staged file paths.
+        files       (list[str]): List of file paths.
+        context     (str)      : "staged" (pre-commit hook) or "scan" (CLI scan).
+        verbose     (bool)     : If True, list all files regardless of count.
+        max_display (int)      : Maximum files to display before summarizing.
     """
-    count = len(staged_files)
-    print(f"  {DIM}Scanning {count} staged file(s)...{RESET}")
-    for f in staged_files:
+    count = len(files)
+    if context == "staged":
+        print(f"  {DIM}Scanning {count} staged file(s)...{RESET}")
+    else:
+        print(f"  {DIM}Scanned {count} file(s):{RESET}")
+
+    display_limit = count if (verbose or count <= max_display) else 20
+    for f in files[:display_limit]:
         print(f"  {GREY}  • {f}{RESET}")
+
+    if count > display_limit:
+        remaining = count - display_limit
+        print(
+            f"  {GREY}  ... and {remaining} more file(s) "
+            f"(use --verbose to list all){RESET}"
+        )
     print()
 
 

@@ -3,10 +3,14 @@ test_cli_global.py — Tests for global CLI, history, hook, and installer behavi
 """
 
 import argparse
+import json
 import subprocess
+import sys
 from pathlib import Path
 
-from secure_commit.cli import run_history
+import pytest
+
+from secure_commit.cli import main, run_history, run_scan
 from secure_commit.engine.policy_engine import load_policies
 from secure_commit.hook import run_pre_commit
 from secure_commit.installer import run_install, run_uninstall
@@ -104,3 +108,85 @@ def test_run_pre_commit_blocks_secret_and_passes_clean(tmp_path):
     bad_file.write_text('AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"\n', encoding="utf-8")
     subprocess.run(["git", "add", "secrets.py"], cwd=str(tmp_path), check=True, capture_output=True)
     assert run_pre_commit(tmp_path) == 1
+
+
+def test_scan_single_and_multiple_files(tmp_path, capsys):
+    """scan must accept 1 or multiple file paths (like cron-job.yml namespace.yml pod.yml)."""
+    f1 = tmp_path / "cron-job.yml"
+    f2 = tmp_path / "namespace.yml"
+    f3 = tmp_path / "pod.yml"
+
+    f1.write_text("apiVersion: batch/v1\nkind: CronJob\n", encoding="utf-8")
+    f2.write_text("apiVersion: v1\nkind: Namespace\n", encoding="utf-8")
+    f3.write_text('env_key: "AKIAIOSFODNN7EXAMPLE"\n', encoding="utf-8")
+
+    # Single clean file
+    assert run_scan(argparse.Namespace(paths=[str(f1)], format="json")) == 0
+    capsys.readouterr()
+
+    # Single file with secret
+    assert run_scan(argparse.Namespace(paths=[str(f3)], format="json")) == 1
+    out = json.loads(capsys.readouterr().out)
+    assert any(f["rule_id"] == "SEC-001" for f in out["findings"])
+
+    # Multiple explicit files via CLI main()
+    old_argv = sys.argv
+    try:
+        sys.argv = ["secure-commit", "scan", str(f1), str(f2), str(f3), "--format", "json"]
+        with pytest.raises(SystemExit) as exc_info:
+            main()
+        assert exc_info.value.code == 1
+    finally:
+        sys.argv = old_argv
+
+    multi_out = json.loads(capsys.readouterr().out)
+    assert any(f["rule_id"] == "SEC-001" for f in multi_out["findings"])
+
+
+def test_scan_missing_file_returns_error(tmp_path):
+    """Scanning a non-existent path must return exit code 1."""
+    missing = tmp_path / "does_not_exist.yml"
+    assert run_scan(argparse.Namespace(paths=[str(missing)], format="json")) == 1
+
+
+def test_scan_ansi_lists_scanned_files_and_skips_binaries(tmp_path, capsys):
+    """ANSI scan output must list scanned files and skip binary files."""
+    (tmp_path / "cron-job.yml").write_text("kind: CronJob\n", encoding="utf-8")
+    (tmp_path / "namespace.yml").write_text("kind: Namespace\n", encoding="utf-8")
+    (tmp_path / "pod.yml").write_text("kind: Pod\n", encoding="utf-8")
+    (tmp_path / "logo.png").write_bytes(b"\x89PNG\r\n")
+
+    rc = run_scan(
+        argparse.Namespace(paths=[str(tmp_path), str(tmp_path / "pod.yml")], format="ansi", verbose=False)
+    )
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "Scanned 3 file(s):" in out
+    assert "cron-job.yml" in out
+    assert "namespace.yml" in out
+    assert out.count("pod.yml") == 1
+    assert "logo.png" not in out
+
+
+def test_scan_ansi_truncates_large_repo_unless_verbose(tmp_path, capsys):
+    """Directories with >25 files truncate at 20 unless --verbose is passed."""
+    for i in range(30):
+        (tmp_path / f"file_{i:02d}.py").write_text(f"x = {i}\n", encoding="utf-8")
+
+    assert run_scan(argparse.Namespace(paths=[str(tmp_path)], format="ansi", verbose=False)) == 0
+    out_default = capsys.readouterr().out
+    assert "Scanned 30 file(s):" in out_default
+    assert "... and 10 more file(s) (use --verbose to list all)" in out_default
+    assert "file_29.py" not in out_default
+
+    assert run_scan(argparse.Namespace(paths=[str(tmp_path)], format="ansi", verbose=True)) == 0
+    out_verbose = capsys.readouterr().out
+    assert "Scanned 30 file(s):" in out_verbose
+    assert "file_29.py" in out_verbose
+
+
+def test_scan_empty_directory_reports_no_scannable_files(tmp_path, capsys):
+    """Empty directory must report no scannable files instead of ALL CLEAR."""
+    assert run_scan(argparse.Namespace(paths=[str(tmp_path)], format="ansi", verbose=False)) == 0
+    out = capsys.readouterr().out
+    assert "No scannable files found" in out

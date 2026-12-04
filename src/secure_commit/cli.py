@@ -5,7 +5,7 @@ cli.py — Secure-Commit Command Line Interface
 Entry point for the Secure-Commit scanner.
 
 Usage:
-    secure-commit scan [path] [--format ansi|json|sarif]
+    secure-commit scan [paths...] [--format ansi|json|sarif]
     secure-commit history [path] [--depth N] [--format ansi|json|sarif]
     secure-commit install [path]
     secure-commit uninstall [path]
@@ -19,7 +19,7 @@ from pathlib import Path
 from secure_commit import __version__
 from secure_commit import installer as install
 from secure_commit.engine import reporter
-from secure_commit.engine.directory_scanner import scan_directory
+from secure_commit.engine.directory_scanner import scan_paths
 from secure_commit.engine.policy_engine import load_policies
 from secure_commit.hook import run_pre_commit
 
@@ -57,23 +57,39 @@ def _output_findings(findings: list[dict], fmt: str) -> int:
 
 
 def run_scan(args) -> int:
-    """Run full-project scan."""
+    """Run scan across one or more files or directories."""
     try:
         policies = load_policies()
     except Exception as exc:
         print(f"Failed to load policy.yaml: {exc}")
         return 1
 
-    path_to_scan = Path(args.path).resolve()
-    if not path_to_scan.exists():
-        print(f"Error: Path '{path_to_scan}' does not exist.")
-        return 1
+    raw_paths = args.paths if getattr(args, "paths", None) else ["."]
+    resolved_paths = []
+    for raw in raw_paths:
+        target = Path(raw).resolve()
+        if not target.exists():
+            print(f"Error: Path '{target}' does not exist.")
+            return 1
+        resolved_paths.append(target)
+
+    scanned_files: list[str] = []
+    findings = scan_paths(resolved_paths, policies, scanned_files=scanned_files)
 
     if args.format == "ansi":
         reporter.print_banner()
-        print(f"  Scanning directory: {path_to_scan}\n")
+        if not scanned_files:
+            print(
+                "  No scannable files found "
+                "(empty directory or only ignored/binary files).\n"
+            )
+            return 0
+        reporter.print_scanning_info(
+            scanned_files,
+            context="scan",
+            verbose=getattr(args, "verbose", False),
+        )
 
-    findings = scan_directory(path_to_scan, policies)
     return _output_findings(findings, args.format)
 
 
@@ -118,12 +134,14 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "examples:\n"
-            "  secure-commit scan .                     Scan current folder (terminal output)\n"
-            "  secure-commit scan . --format json       Scan and output JSON\n"
-            "  secure-commit scan . --format sarif      Scan and output SARIF\n"
-            "  secure-commit history --depth 20         Scan last 20 commits for ghost secrets\n"
-            "  secure-commit install                    Enable automatic pre-commit blocking in this repo\n"
-            "  secure-commit uninstall                  Remove pre-commit hook from this repo\n"
+            "  secure-commit scan .                             Scan current folder\n"
+            "  secure-commit scan . --verbose                   List every scanned file in large repos\n"
+            "  secure-commit scan pod.yml cron.yml              Scan multiple specific files\n"
+            "  secure-commit scan . --format json               Scan and output JSON\n"
+            "  secure-commit scan . --format sarif              Scan and output SARIF\n"
+            "  secure-commit history --depth 20                 Scan last 20 commits for ghost secrets\n"
+            "  secure-commit install                            Enable automatic pre-commit blocking in this repo\n"
+            "  secure-commit uninstall                          Remove pre-commit hook from this repo\n"
         ),
     )
     parser.add_argument(
@@ -135,13 +153,22 @@ def main():
 
     # scan
     parser_scan = subparsers.add_parser(
-        "scan", help="Scan a directory for secrets and IaC violations"
+        "scan", help="Scan files or directories for secrets and IaC violations"
     )
     parser_scan.add_argument(
-        "path", nargs="?", default=".", help="Path to scan (default: current directory)"
+        "paths",
+        nargs="*",
+        default=["."],
+        help="File(s) or directory path(s) to scan (default: current directory)",
     )
     parser_scan.add_argument(
         "--format", choices=["ansi", "json", "sarif"], default="ansi", help="Output format"
+    )
+    parser_scan.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="List all scanned files even when scanning large directories",
     )
 
     # history
