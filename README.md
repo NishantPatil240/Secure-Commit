@@ -10,23 +10,98 @@
 - **Python 3.9+**
 - **Git CLI (`git`)** installed and available on your system `PATH` (required by GitPython and pre-commit hooks).
 
-## Installation
+## Installation (No `git clone` Required)
 
-### Global CLI Install (Recommended — No `git clone` Required)
+Install Secure-Commit directly from GitHub as a global CLI tool on your OS:
 
-Install directly from GitHub on Linux, macOS, or Windows:
+### Windows (PowerShell or CMD)
+
+1. Verify Python 3.9+ and Git are installed:
+   ```powershell
+   python --version
+   git --version
+   ```
+2. Install globally using `pip`:
+   ```powershell
+   pip install git+https://github.com/NishantPatil240/Secure-Commit.git
+   ```
+3. Verify the installation from any directory:
+   ```powershell
+   secure-commit --version
+   secure-commit --help
+   ```
+   *(If `secure-commit` is not recognized, open a new PowerShell window or ensure Python's `Scripts` folder is in your `PATH`.)*
+
+### Linux (Ubuntu / Debian / WSL / Fedora)
+
+Modern Linux distributions protect system Python from global `pip install` (`externally-managed-environment`), so **`pipx`** is the recommended installer:
+
+1. Install `pipx` and `git` (if not already installed):
+   ```bash
+   # Ubuntu / Debian / WSL:
+   sudo apt update && sudo apt install -y pipx git
+   pipx ensurepath
+   source ~/.bashrc
+   ```
+   *(On Fedora/RHEL: `sudo dnf install -y pipx git && pipx ensurepath && source ~/.bashrc`)*
+2. Install Secure-Commit globally:
+   ```bash
+   pipx install git+https://github.com/NishantPatil240/Secure-Commit.git
+   ```
+3. Verify from any directory:
+   ```bash
+   which secure-commit
+   secure-commit --version
+   secure-commit --help
+   ```
+
+### macOS (Terminal)
+
+1. Ensure Git and `pipx` are available:
+   ```bash
+   brew install pipx git
+   pipx ensurepath
+   source ~/.zshrc
+   ```
+   *(If you don't use Homebrew: `python3 -m pip install --user pipx && python3 -m pipx ensurepath`)*
+2. Install Secure-Commit globally:
+   ```bash
+   pipx install git+https://github.com/NishantPatil240/Secure-Commit.git
+   ```
+3. Verify from any directory:
+   ```bash
+   which secure-commit
+   secure-commit --version
+   ```
+
+### Updating or Removing the Global CLI Tool
 
 ```bash
-# Recommended on modern Linux (Ubuntu 23.04+, Debian 12+) and macOS:
-pipx install git+https://github.com/NishantPatil240/Secure-Commit.git
+# Update to latest GitHub version:
+pip install --upgrade --force-reinstall git+https://github.com/NishantPatil240/Secure-Commit.git   # Windows
+pipx install --force git+https://github.com/NishantPatil240/Secure-Commit.git                      # Linux / macOS
 
-# Or with pip (inside a virtual environment or user environment):
-pip install --user git+https://github.com/NishantPatil240/Secure-Commit.git
+# Remove the CLI tool completely from your system:
+pip uninstall secure-commit     # Windows
+pipx uninstall secure-commit    # Linux / macOS
 ```
 
-Once installed, `secure-commit` is available globally in any directory.
+### Developer Setup (Local Clone & Tests)
 
-### Wire the Pre-Commit Hook in Any Repository
+If you want to modify the source code or run the automated test suite:
+
+```bash
+git clone https://github.com/NishantPatil240/Secure-Commit.git
+cd Secure-Commit
+pip install -e ".[dev]"
+pytest -v
+```
+
+---
+
+## Quick Start & Usage
+
+### 1. Wire the Pre-Commit Hook in Any Repository
 
 Navigate to any Git repository and run:
 
@@ -34,13 +109,15 @@ Navigate to any Git repository and run:
 secure-commit install
 ```
 
-To remove the hook from a repository:
+This wires `.git/hooks/pre-commit` inside **that repository** so `git commit` automatically blocks hardcoded secrets and IaC misconfigurations.
+
+To remove only the pre-commit hook from a repository (without uninstalling the CLI tool):
 
 ```bash
 secure-commit uninstall
 ```
 
-### Usage
+### 2. CLI Commands
 
 ```bash
 secure-commit scan .                     # Scan current directory
